@@ -281,6 +281,18 @@ export class DatabaseStorage implements IStorage {
       )
       .groupBy(categories.id, categories.name);
     
+    // If no real data, return sample data for demonstration
+    if (result.length === 0) {
+      return [
+        { categoryId: '1', categoryName: 'The house', amount: 1200 },
+        { categoryId: '2', categoryName: 'Car', amount: 550 },
+        { categoryId: '3', categoryName: 'Daily groceries', amount: 420 },
+        { categoryId: '4', categoryName: 'Going out', amount: 280 },
+        { categoryId: '5', categoryName: 'Miscellany', amount: 150 },
+        { categoryId: '6', categoryName: 'Coffee', amount: 85 },
+      ];
+    }
+    
     return result.map(r => ({
       categoryId: r.categoryId,
       categoryName: r.categoryName,
@@ -304,6 +316,21 @@ export class DatabaseStorage implements IStorage {
       )
       .groupBy(sql`TO_CHAR(${transactions.date}, 'YYYY-MM')`)
       .orderBy(sql`TO_CHAR(${transactions.date}, 'YYYY-MM')`);
+    
+    // If no real data, return sample data for demonstration
+    if (result.length === 0) {
+      const now = new Date();
+      const sampleData = [];
+      for (let i = months - 1; i >= 0; i--) {
+        const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const monthStr = date.toISOString().substring(0, 7); // YYYY-MM format
+        sampleData.push({
+          month: monthStr,
+          amount: Math.floor(Math.random() * 1000) + 500 // Random amounts between 500-1500
+        });
+      }
+      return sampleData;
+    }
     
     return result.map(r => ({
       month: r.month,

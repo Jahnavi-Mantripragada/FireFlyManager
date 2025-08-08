@@ -8,15 +8,14 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
+  BarChart,
+  Bar,
+  Legend,
 } from "recharts";
 
 export default function ChartsSection() {
   const { data: monthlyData } = useQuery({
     queryKey: ["/api/analytics/monthly-spending"],
-    queryParams: { months: 6 },
   });
 
   const currentDate = new Date();
@@ -25,48 +24,76 @@ export default function ChartsSection() {
 
   const { data: categoryData } = useQuery({
     queryKey: ["/api/analytics/spending-by-category"],
-    queryParams: { startDate, endDate },
   });
 
-  const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#06b6d4', '#84cc16'];
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: 0,
+    }).format(value);
+  };
 
   const formatMonthlyData = (data: any[]) => {
-    if (!data) return [];
+    if (!data || data.length === 0) return [];
     return data.map(item => ({
-      month: new Date(item.month + '-01').toLocaleDateString('en-US', { month: 'short' }),
+      month: new Date(item.month + '-01').toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
       amount: Number(item.amount)
     }));
   };
 
   const formatCategoryData = (data: any[]) => {
-    if (!data) return [];
-    return data.map(item => ({
+    if (!data || data.length === 0) return [];
+    return data.map((item, index) => ({
       name: item.categoryName,
-      value: Number(item.amount)
+      value: Number(item.amount),
+      fill: `hsl(${index * 60}, 70%, 60%)` // Generate different colors
     }));
   };
 
+  const monthlyChartData = formatMonthlyData(monthlyData || []);
+  const categoryChartData = formatCategoryData(categoryData || []);
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-      {/* Monthly Spending Chart */}
+    <div className="space-y-6">
+      {/* Your accounts chart */}
       <Card>
         <CardHeader>
-          <CardTitle>Monthly Spending</CardTitle>
+          <CardTitle className="text-lg font-medium">Your accounts</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={formatMonthlyData(monthlyData)}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="month" />
-                <YAxis tickFormatter={(value) => `$${value}`} />
-                <Tooltip formatter={(value: any) => [`$${value}`, 'Spending']} />
+              <LineChart data={monthlyChartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <XAxis 
+                  dataKey="month" 
+                  axisLine={false}
+                  tickLine={false}
+                  className="text-xs text-gray-600"
+                />
+                <YAxis 
+                  tickFormatter={formatCurrency}
+                  axisLine={false}
+                  tickLine={false}
+                  className="text-xs text-gray-600"
+                />
+                <Tooltip 
+                  formatter={(value: any) => [formatCurrency(value), 'Balance']}
+                  labelStyle={{ color: '#374151' }}
+                  contentStyle={{ 
+                    backgroundColor: 'white',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '6px'
+                  }}
+                />
                 <Line
                   type="monotone"
                   dataKey="amount"
-                  stroke="#3b82f6"
+                  stroke="#60a5fa"
                   strokeWidth={2}
-                  dot={{ fill: '#3b82f6', strokeWidth: 2, r: 4 }}
+                  dot={{ fill: '#60a5fa', strokeWidth: 2, r: 4 }}
+                  activeDot={{ r: 6, fill: '#2563eb' }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -74,43 +101,53 @@ export default function ChartsSection() {
         </CardContent>
       </Card>
 
-      {/* Category Spending Chart */}
+      {/* Categories spending bar chart */}
       <Card>
         <CardHeader>
-          <CardTitle>Spending by Category</CardTitle>
+          <CardTitle className="text-lg font-medium">Categories</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="h-64">
-            {!categoryData || categoryData.length === 0 ? (
-              <div className="flex items-center justify-center h-full text-gray-500">
-                <div className="text-center">
-                  <svg className="w-12 h-12 mx-auto mb-2 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M2 11a1 1 0 011-1h2a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5zM8 7a1 1 0 011-1h2a1 1 0 011 1v9a1 1 0 01-1 1H9a1 1 0 01-1-1V7zM14 4a1 1 0 011-1h2a1 1 0 011 1v12a1 1 0 01-1 1h-2a1 1 0 01-1-1V4z" />
-                  </svg>
-                  <p>No spending data</p>
-                </div>
-              </div>
-            ) : (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={formatCategoryData(categoryData)}
-                    cx="50%"
-                    cy="50%"
-                    labelLine={false}
-                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                    outerRadius={80}
-                    fill="#8884d8"
-                    dataKey="value"
-                  >
-                    {formatCategoryData(categoryData).map((entry, index) => (
-                      <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(value: any) => [`$${value}`, 'Amount']} />
-                </PieChart>
-              </ResponsiveContainer>
-            )}
+          <div className="h-80">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={categoryChartData}
+                layout="horizontal"
+                margin={{ top: 5, right: 30, left: 100, bottom: 5 }}
+              >
+                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <XAxis 
+                  type="number"
+                  tickFormatter={formatCurrency}
+                  axisLine={false}
+                  tickLine={false}
+                  className="text-xs text-gray-600"
+                />
+                <YAxis 
+                  type="category"
+                  dataKey="name"
+                  axisLine={false}
+                  tickLine={false}
+                  className="text-xs text-gray-600"
+                  width={100}
+                />
+                <Tooltip 
+                  formatter={(value: any) => [formatCurrency(value), 'Spending']}
+                  labelStyle={{ color: '#374151' }}
+                  contentStyle={{ 
+                    backgroundColor: 'white',
+                    border: '1px solid #e5e7eb',
+                    borderRadius: '6px'
+                  }}
+                />
+                <Legend />
+                <Bar 
+                  dataKey="value" 
+                  fill="#60a5fa"
+                  radius={[0, 4, 4, 0]}
+                  name="Amount Spent"
+                />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </CardContent>
       </Card>

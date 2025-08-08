@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import type { Budget } from "@shared/schema";
 
 export default function BudgetOverview() {
@@ -8,107 +10,143 @@ export default function BudgetOverview() {
     queryKey: ["/api/budgets"],
   });
 
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: 'EUR',
+      minimumFractionDigits: 0,
+    }).format(value);
+  };
+
+  // Sample budget data for demonstration
+  const sampleBudgets = [
+    { name: 'Groceries (Euro)', budgeted: 400, spent: 300, color: '#22c55e' },
+    { name: 'Car (Euro)', budgeted: 300, spent: 140, color: '#f59e0b' },
+    { name: 'Going out (Euro)', budgeted: 150, spent: 300, color: '#ef4444' },
+  ];
+
+  const chartData = sampleBudgets.map(budget => ({
+    name: budget.name.replace(' (Euro)', ''),
+    Budgeted: budget.budgeted,
+    Spent: budget.spent,
+    Remaining: Math.max(0, budget.budgeted - budget.spent),
+    Overspent: budget.spent > budget.budgeted ? budget.spent - budget.budgeted : 0,
+  }));
+
   if (isLoading) {
     return (
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Budget Overview</h2>
-          <Link href="/budgets">
-            <a className="text-firefly-600 hover:text-firefly-700 text-sm font-medium">View all budgets</a>
-          </Link>
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(3)].map((_, i) => (
-            <Card key={i} className="animate-pulse">
-              <CardContent className="p-6">
-                <div className="h-4 bg-gray-200 rounded mb-2"></div>
-                <div className="h-8 bg-gray-200 rounded mb-4"></div>
-                <div className="h-2 bg-gray-200 rounded"></div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (!budgets || budgets.length === 0) {
-    return (
-      <div className="mb-8">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-semibold text-gray-900">Budget Overview</h2>
-          <Link href="/budgets">
-            <a className="text-firefly-600 hover:text-firefly-700 text-sm font-medium">Create budgets</a>
-          </Link>
-        </div>
-        <Card>
-          <CardContent className="text-center py-8">
-            <svg className="w-12 h-12 text-gray-400 mx-auto mb-4" fill="currentColor" viewBox="0 0 20 20">
-              <path d="M3 4a1 1 0 011-1h12a1 1 0 011 1v2a1 1 0 01-1 1H4a1 1 0 01-1-1V4zM3 10a1 1 0 011-1h6a1 1 0 011 1v6a1 1 0 01-1 1H4a1 1 0 01-1-1v-6zM14 9a1 1 0 00-1 1v6a1 1 0 001 1h2a1 1 0 001-1v-6a1 1 0 00-1-1h-2z" />
-            </svg>
-            <p className="text-gray-500">No budgets yet</p>
-            <p className="text-sm text-gray-400 mt-1">Create budgets to track your spending</p>
-          </CardContent>
-        </Card>
-      </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Budgets and spending</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="h-64 animate-pulse bg-gray-200 rounded"></div>
+        </CardContent>
+      </Card>
     );
   }
 
   return (
-    <div className="mb-8">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-semibold text-gray-900">Budget Overview</h2>
-        <Link href="/budgets">
-          <a className="text-firefly-600 hover:text-firefly-700 text-sm font-medium">View all budgets</a>
-        </Link>
-      </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {budgets.slice(0, 3).map((budget) => {
-          const budgetAmount = Number(budget.amount);
-          const spent = 0; // TODO: Calculate actual spending
-          const percentage = budgetAmount > 0 ? (spent / budgetAmount) * 100 : 0;
-          const remaining = budgetAmount - spent;
-          
-          const getProgressColor = () => {
-            if (percentage >= 100) return 'bg-red-500';
-            if (percentage >= 80) return 'bg-yellow-500';
-            return 'bg-green-500';
-          };
+    <Card>
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-lg font-medium">Budgets and spending</CardTitle>
+          <Link href="/budgets">
+            <button className="text-sm text-blue-600 hover:text-blue-700 font-medium">
+              Go to your budgets
+            </button>
+          </Link>
+        </div>
+      </CardHeader>
+      <CardContent>
+        <div className="h-80">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={chartData}
+              margin={{ top: 20, right: 30, left: 20, bottom: 5 }}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+              <XAxis 
+                dataKey="name" 
+                axisLine={false}
+                tickLine={false}
+                className="text-xs text-gray-600"
+              />
+              <YAxis 
+                tickFormatter={formatCurrency}
+                axisLine={false}
+                tickLine={false}
+                className="text-xs text-gray-600"
+              />
+              <Tooltip 
+                formatter={(value: any, name: string) => [formatCurrency(value), name]}
+                labelStyle={{ color: '#374151' }}
+                contentStyle={{ 
+                  backgroundColor: 'white',
+                  border: '1px solid #e5e7eb',
+                  borderRadius: '6px'
+                }}
+              />
+              <Legend />
+              <Bar 
+                dataKey="Budgeted" 
+                stackId="a"
+                fill="#94a3b8" 
+                radius={[4, 4, 0, 0]}
+                name="Budget"
+              />
+              <Bar 
+                dataKey="Spent" 
+                stackId="b"
+                fill="#60a5fa"
+                radius={[4, 4, 0, 0]}
+                name="Spent"
+              />
+              <Bar 
+                dataKey="Overspent" 
+                stackId="b"
+                fill="#ef4444"
+                radius={[4, 4, 0, 0]}
+                name="Overspent"
+              />
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
 
-          return (
-            <Card key={budget.id}>
-              <CardContent className="p-6">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-medium text-gray-900">{budget.name}</h3>
-                  <span className="text-xs text-gray-500 bg-gray-100 px-2 py-1 rounded">
-                    {budget.period}
+        {/* Budget breakdown below chart */}
+        <div className="mt-6 space-y-4">
+          {sampleBudgets.map((budget, index) => {
+            const percentage = (budget.spent / budget.budgeted) * 100;
+            const isOverspent = budget.spent > budget.budgeted;
+            
+            return (
+              <div key={index} className="space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-sm font-medium text-gray-700">{budget.name}</span>
+                  <span className="text-sm text-gray-500">
+                    {formatCurrency(budget.spent)} / {formatCurrency(budget.budgeted)}
                   </span>
                 </div>
-                <div className="mb-3">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-gray-600">${spent.toFixed(2)}</span>
-                    <span className="text-gray-600">/ ${budgetAmount.toFixed(2)}</span>
-                  </div>
-                  <div className="mt-2 bg-gray-200 rounded-full h-2">
+                <div className="relative">
+                  <div className="w-full bg-gray-200 rounded-full h-2">
                     <div 
-                      className={`h-2 rounded-full transition-all ${getProgressColor()}`}
+                      className={`h-2 rounded-full transition-all ${
+                        isOverspent ? 'bg-red-500' : percentage >= 80 ? 'bg-yellow-500' : 'bg-green-500'
+                      }`}
                       style={{ width: `${Math.min(percentage, 100)}%` }}
                     ></div>
                   </div>
+                  {isOverspent && (
+                    <div className="text-xs text-red-600 mt-1">
+                      Overspent by {formatCurrency(budget.spent - budget.budgeted)}
+                    </div>
+                  )}
                 </div>
-                <p className={`text-xs ${
-                  remaining >= 0 ? 'text-gray-500' : 'text-red-600'
-                }`}>
-                  {remaining >= 0 
-                    ? `$${remaining.toFixed(2)} remaining`
-                    : `$${Math.abs(remaining).toFixed(2)} over budget`
-                  }
-                </p>
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
-    </div>
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
