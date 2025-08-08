@@ -6,6 +6,7 @@ import {
   transactions,
   accountTypes,
   budgetCategories,
+  userDashboardPreferences,
   type User,
   type UpsertUser,
   type Account,
@@ -17,6 +18,8 @@ import {
   type Transaction,
   type InsertTransaction,
   type AccountType,
+  type UserDashboardPreferences,
+  type InsertUserDashboardPreferences,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, and, gte, lte, sum, sql } from "drizzle-orm";
@@ -56,6 +59,10 @@ export interface IStorage {
   getTransactionsByDateRange(userId: string, startDate: string, endDate: string): Promise<Transaction[]>;
   getSpendingByCategory(userId: string, startDate: string, endDate: string): Promise<{ categoryId: string; categoryName: string; amount: number }[]>;
   getMonthlySpending(userId: string, months: number): Promise<{ month: string; amount: number }[]>;
+  
+  // Dashboard preferences
+  getUserDashboardPreferences(userId: string): Promise<UserDashboardPreferences | undefined>;
+  upsertUserDashboardPreferences(preferences: InsertUserDashboardPreferences): Promise<UserDashboardPreferences>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -336,6 +343,31 @@ export class DatabaseStorage implements IStorage {
       month: r.month,
       amount: Number(r.amount)
     }));
+  }
+
+  // Dashboard preferences operations
+  async getUserDashboardPreferences(userId: string): Promise<UserDashboardPreferences | undefined> {
+    const [preferences] = await db
+      .select()
+      .from(userDashboardPreferences)
+      .where(eq(userDashboardPreferences.userId, userId));
+    return preferences;
+  }
+
+  async upsertUserDashboardPreferences(preferences: InsertUserDashboardPreferences): Promise<UserDashboardPreferences> {
+    const [result] = await db
+      .insert(userDashboardPreferences)
+      .values(preferences)
+      .onConflictDoUpdate({
+        target: userDashboardPreferences.userId,
+        set: {
+          pinnedWidgets: preferences.pinnedWidgets,
+          widgetOrder: preferences.widgetOrder,
+          updatedAt: new Date(),
+        },
+      })
+      .returning();
+    return result;
   }
 }
 

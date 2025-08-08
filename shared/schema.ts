@@ -39,6 +39,15 @@ export const users = pgTable("users", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+export const userDashboardPreferences = pgTable("user_dashboard_preferences", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  pinnedWidgets: varchar("pinned_widgets").array().default(sql`ARRAY[]::varchar[]`),
+  widgetOrder: varchar("widget_order").array().default(sql`ARRAY[]::varchar[]`),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 export const accountTypes = pgTable("account_types", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: varchar("name", { length: 100 }).notNull(),
@@ -98,11 +107,16 @@ export const transactions = pgTable("transactions", {
 });
 
 // Relations
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ one, many }) => ({
   accounts: many(accounts),
   categories: many(categories),
   budgets: many(budgets),
   transactions: many(transactions),
+  dashboardPreferences: one(userDashboardPreferences),
+}));
+
+export const userDashboardPreferencesRelations = relations(userDashboardPreferences, ({ one }) => ({
+  user: one(users, { fields: [userDashboardPreferences.userId], references: [users.id] }),
 }));
 
 export const accountsRelations = relations(accounts, ({ one, many }) => ({
@@ -168,6 +182,12 @@ export const insertTransactionSchema = createInsertSchema(transactions).omit({
   updatedAt: true,
 });
 
+export const insertUserDashboardPreferencesSchema = createInsertSchema(userDashboardPreferences).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
 // Types
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
@@ -180,3 +200,5 @@ export type InsertBudget = z.infer<typeof insertBudgetSchema>;
 export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type AccountType = typeof accountTypes.$inferSelect;
+export type UserDashboardPreferences = typeof userDashboardPreferences.$inferSelect;
+export type InsertUserDashboardPreferences = z.infer<typeof insertUserDashboardPreferencesSchema>;

@@ -2,6 +2,8 @@
 
 This is a personal finance management application called "Firefly III" - a full-stack web application for tracking income, expenses, budgets, and financial accounts. The application provides a comprehensive dashboard for users to manage their personal finances with features including transaction tracking, budget management, account oversight, and financial reporting with charts and analytics.
 
+The application now includes a **pinnable widget system** that allows users to pin their most-used dashboard widgets to the top for immediate access after login. Users can hover over any widget to see pin/unpin options, and pinned widgets are displayed in a dedicated section at the top of the dashboard.
+
 # User Preferences
 
 Preferred communication style: Simple, everyday language.

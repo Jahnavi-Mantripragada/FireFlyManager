@@ -250,6 +250,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Dashboard preferences routes
+  app.get("/api/dashboard/preferences", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const preferences = await storage.getUserDashboardPreferences(userId);
+      
+      // If no preferences exist, return default configuration
+      if (!preferences) {
+        res.json({
+          pinnedWidgets: [],
+          widgetOrder: ['metrics', 'accounts-chart', 'categories-chart', 'budget-overview', 'account-overview', 'recent-transactions']
+        });
+        return;
+      }
+      
+      res.json(preferences);
+    } catch (error) {
+      console.error("Error fetching dashboard preferences:", error);
+      res.status(500).json({ message: "Failed to fetch dashboard preferences" });
+    }
+  });
+
+  app.post("/api/dashboard/preferences", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { pinnedWidgets, widgetOrder } = req.body;
+
+      const preferences = await storage.upsertUserDashboardPreferences({
+        userId,
+        pinnedWidgets: pinnedWidgets || [],
+        widgetOrder: widgetOrder || ['metrics', 'accounts-chart', 'categories-chart', 'budget-overview', 'account-overview', 'recent-transactions']
+      });
+
+      res.json(preferences);
+    } catch (error) {
+      console.error("Error updating dashboard preferences:", error);
+      res.status(500).json({ message: "Failed to update dashboard preferences" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
