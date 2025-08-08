@@ -299,7 +299,7 @@ export class DatabaseStorage implements IStorage {
         and(
           eq(transactions.userId, userId),
           eq(transactions.type, 'withdrawal'),
-          gte(transactions.date, sql`CURRENT_DATE - INTERVAL '${months} months'`)
+          sql`${transactions.date} >= CURRENT_DATE - INTERVAL '${sql.raw(months.toString())} months'`
         )
       )
       .groupBy(sql`TO_CHAR(${transactions.date}, 'YYYY-MM')`)
