@@ -15,10 +15,13 @@ export function useDashboardPreferences() {
 
   const updatePreferencesMutation = useMutation({
     mutationFn: async (newPreferences: Partial<DashboardPreferences>) => {
-      return apiRequest("/api/dashboard/preferences", {
+      return await fetch("/api/dashboard/preferences", {
         method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify(newPreferences),
-      });
+      }).then(res => res.json());
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/dashboard/preferences"] });

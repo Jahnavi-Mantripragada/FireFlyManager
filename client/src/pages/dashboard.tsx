@@ -46,7 +46,7 @@ export default function Dashboard() {
   }
 
   // Define available widgets with their components
-  const availableWidgets = {
+  const availableWidgets: Record<string, { component: JSX.Element; title: string; gridClass: string }> = {
     'metrics': { 
       component: <AccountOverview />, 
       title: 'Financial Metrics',
